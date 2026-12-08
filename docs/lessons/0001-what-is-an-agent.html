@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lesson 01 — What Is an Agent, Actually?</title>
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+
+<div class="kicker">Lesson 01 · LLM Agents</div>
+<h1>What Is an Agent, Actually?</h1>
+
+<p>
+You said the goal is to <em>build</em> a working agent in TypeScript. Before writing a line of code, there's one piece of vocabulary worth nailing down precisely — because "agent" gets used to mean three or four different things across blog posts, SDKs, and marketing pages, and that confusion will cost you more time than any syntax question.
+</p>
+
+<div class="callout">
+<strong>Working definition:</strong> an agent is an LLM that repeatedly <em>chooses and runs an action, observes the result, and decides what to do next</em> — until it decides it's done. If a human or a fixed code path is choosing what happens next instead of the model, what you have is a <strong>workflow</strong>, not an agent.
+</div>
+
+<p>
+This distinction comes from Anthropic's engineering team, after watching dozens of production teams build with LLMs. Their finding: the successful ones mostly weren't using exotic architectures — they were composing a simple "augmented LLM" (a model plus tools, retrieval, and memory) into one of two shapes.
+</p>
+
+<div class="diagram" aria-label="The agent loop">
+  <div class="diagram-row">
+    <div class="diagram-box">Goal</div>
+    <div class="diagram-arrow">→</div>
+    <div class="diagram-box diagram-box--brain">LLM decides the next action</div>
+    <div class="diagram-arrow">→</div>
+    <div class="diagram-box">Tool runs it</div>
+  </div>
+  <div class="diagram-loopback">↩ result feeds back into the LLM's context — it decides again, and again — until it decides it's done</div>
+</div>
+
+<h2>Workflow vs. agent</h2>
+
+<p>
+A <strong>workflow</strong> orchestrates an LLM (or several) through a path <em>you</em> wrote in code: step 1, then step 2, then step 3, always in that order. The model does the thinking inside each step, but it never chooses which step comes next — you did that at design time.
+</p>
+
+<p>
+An <strong>agent</strong> hands that control to the model. At each turn, the model looks at the goal and everything that's happened so far, and picks the next action itself — which tool to call, whether to try again, or whether it's finished. The loop length isn't fixed; it's however many turns the model decides it needs.
+</p>
+
+<p>
+Neither is "better." Anthropic's advice, echoed in OpenAI's own guide to building agents, is blunt: <strong>use the simplest thing that works</strong>. A fixed workflow is cheaper, faster, and far easier to debug than a model running its own loop. Reach for an agent only when the task is genuinely open-ended — you can't predict the number of steps in advance, and a rigid path would actually break on real inputs.
+</p>
+
+<h3>Quick check</h3>
+
+<div class="quiz">
+  <div class="quiz-question">1. A ticketing bot runs fixed steps: classify the ticket, then always escalate, log, and close — same order, every single ticket.</div>
+  <button class="quiz-option" data-correct="false" data-feedback="Not quite. Nothing here is choosing a path — the order never changes, no matter what the classifier says.">Agent — model chooses next</button>
+  <button class="quiz-option" data-correct="true" data-feedback="Right. The code decides what happens after classification, not the model — that's a workflow.">Workflow — no model choice</button>
+  <div class="quiz-feedback"></div>
+</div>
+
+<div class="quiz">
+  <div class="quiz-question">2. A coding assistant reads an error, decides which file to open, patches it, runs the tests, and if they fail, tries a different file — until tests pass or it gives up.</div>
+  <button class="quiz-option" data-correct="true" data-feedback="Right. Each turn, the model looks at the result and decides the next move itself. The number of turns isn't fixed in advance.">Agent — model chooses next</button>
+  <button class="quiz-option" data-correct="false" data-feedback="Not quite. There's no fixed step sequence here — which file to try next depends entirely on what the model sees happen.">Workflow — no model choice</button>
+  <div class="quiz-feedback"></div>
+</div>
+
+<div class="quiz">
+  <div class="quiz-question">3. A newsletter generator always: fetch articles → summarize each with the same prompt → concatenate → send. It never deviates from this sequence.</div>
+  <button class="quiz-option" data-correct="true" data-feedback="Right. The LLM does real thinking inside the summarize step, but the sequence of steps is fixed in your code — classic workflow.">Workflow — no model choice</button>
+  <button class="quiz-option" data-correct="false" data-feedback="Not quite. The model never decides what happens next here — the sequence is identical every run, written by you in code.">Agent — model chooses next</button>
+  <div class="quiz-feedback"></div>
+</div>
+
+<h2>Why this matters for what you're building</h2>
+
+<p>
+Every future lesson in this workspace assumes you can look at a system and immediately say "that's a workflow" or "that's an agent." When you get to writing TypeScript, this is also the decision that determines your code's shape: a workflow is a function that calls the model a known number of times; an agent is a <code>while</code> loop that keeps calling the model until <em>it</em> says stop.
+</p>
+
+<p class="source">
+Primary source for this lesson: <a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Anthropic — "Building Effective Agents"</a>. Worth reading in full once you've got the core distinction down — it covers five composable workflow patterns before it even gets to full agents. See also <a href="../RESOURCES.md">RESOURCES.md</a> for the OpenAI guide and the TypeScript SDK docs you'll use in upcoming lessons.
+</p>
+
+<footer class="teacher-note">
+<strong>Stuck, or want to push on something here?</strong> Ask me directly — I'm your teacher for this, not just the author of this page. Good follow-ups: "give me a harder example to classify," or "where does something like Claude Code's subagents fit into this?"
+</footer>
+
+<div class="lesson-nav">
+  <span></span>
+  <span><a href="0002-defining-a-tool.html">Next: Lesson 02 — Giving the Model Something to Call →</a></span>
+</div>
+
+<script src="../assets/quiz.js" defer></script>
+</body>
+</html>

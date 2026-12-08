@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lesson 06 — Deciding: Workflow or Agent?</title>
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+
+<div class="kicker">Lesson 06 · LLM Agents</div>
+<h1>Deciding: Workflow or Agent?</h1>
+
+<p>
+<a href="0001-what-is-an-agent.html">Lesson 01</a> gave you the words for this distinction. Lessons 02–05 gave you the pieces to build either one. This lesson is the thing you actually have to do every time you start a new task: pick which shape fits, <em>before</em> writing any code.
+</p>
+
+<div class="callout">
+<strong>Anthropic's advice, bluntly:</strong> use the simplest thing that works. A workflow is cheaper, faster, and far easier to debug than a model running its own loop. Only reach for a full agent when the task is genuinely open-ended.
+</div>
+
+<h2>The test</h2>
+
+<div class="diagram" aria-label="Decision test">
+  <div class="diagram-row">
+    <div class="diagram-box">Can you list every step, in order, in advance?</div>
+  </div>
+  <div class="diagram-loopback">yes ↓ no ↘</div>
+  <div class="diagram-row">
+    <div class="diagram-box">Workflow</div>
+    <div class="diagram-box diagram-box--brain">Does the number or order of steps depend on results you can't predict?</div>
+  </div>
+  <div class="diagram-loopback">↓ yes</div>
+  <div class="diagram-row">
+    <div class="diagram-box">Agent</div>
+  </div>
+</div>
+
+<p>
+Two questions do most of the work. First: could you draw the flowchart today, with every box filled in, and trust it to hold for every real input? If yes, that's a workflow — the model does the thinking <em>inside</em> each box, but you decided the boxes and their order at design time.
+</p>
+
+<p>
+Second, when the answer is no: is that unpredictability coming from something the model genuinely has to adapt to — an error it needs to recover from, a result that changes what should happen next, a number of attempts you can't fix in advance? That's an agent's job. If the "unpredictability" is really just missing information you could gather and encode into the workflow instead, do that — it's still cheaper than an agent.
+</p>
+
+<h2>Quick check</h2>
+
+<div class="quiz">
+  <div class="quiz-question">1. A support tool always: look up the order, check if it's within the 30-day return window, and if so, generate a prepaid label. Every single ticket follows this exact sequence.</div>
+  <button class="quiz-option" data-correct="true" data-feedback="Right. You could draw this flowchart today and it would hold for every ticket — a workflow, even though the model does real reasoning inside each step.">Workflow — the sequence is fixed and known</button>
+  <button class="quiz-option" data-correct="false" data-feedback="Not quite — nothing here is unpredictable. The same three steps run every time, in the same order.">Agent — let the model adapt as needed</button>
+  <div class="quiz-feedback"></div>
+</div>
+
+<div class="quiz">
+  <div class="quiz-question">2. A coding tool is asked to fix a flaky test. It doesn't know in advance which file is wrong, how many attempts it'll take, or whether its first fix will even work.</div>
+  <button class="quiz-option" data-correct="false" data-feedback="Not quite — there's no fixed sequence you could draw in advance here. Which file to try, and how many times, is exactly what's unknown.">Workflow — the sequence is fixed and known</button>
+  <button class="quiz-option" data-correct="true" data-feedback="Right. The number of attempts and which file to try next depend entirely on what the model observes as it goes — classic agent territory.">Agent — let the model adapt as needed</button>
+  <div class="quiz-feedback"></div>
+</div>
+
+<h2>Why this matters for what you're building</h2>
+
+<p>
+This was the last unchecked item on your <a href="../MISSION.md">mission's success list</a>: explain the distinction (Lesson 01), build the loop (Lesson 03), define tools (Lesson 02), apply guardrails (Lesson 05), and now — choose between the two shapes and justify it. That's the full foundational set.
+</p>
+
+<p>
+So: what's the actual thing you want to build? Tell me the task, in plain terms, and we'll run it through this test together — for real, not as a quiz scenario.
+</p>
+
+<p class="source">
+Primary source for this lesson: <a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Anthropic — "Building Effective Agents"</a> (the "Agents vs. Workflows" and "When to use agents" sections). See also <a href="../RESOURCES.md">RESOURCES.md</a>.
+</p>
+
+<footer class="teacher-note">
+<strong>Stuck, or want to push further?</strong> Ask me directly. Good follow-ups: "walk me through a case that's genuinely borderline," or "what does a hybrid — a workflow that calls an agent for just one step — look like?"
+</footer>
+
+<div class="lesson-nav">
+  <span><a href="0005-guardrails.html">← Lesson 05: Guardrails</a></span>
+  <span>Your call — a real project, or deeper into any topic above.</span>
+</div>
+
+<script src="../assets/quiz.js" defer></script>
+</body>
+</html>

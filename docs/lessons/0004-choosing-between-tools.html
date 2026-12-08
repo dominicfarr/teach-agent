@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lesson 04 — Choosing Between Tools</title>
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+
+<div class="kicker">Lesson 04 · LLM Agents</div>
+<h1>Choosing Between Tools</h1>
+
+<p>
+With one tool, the model's only "decision" was yes-or-no: call it, or don't. The real test of the "LLM decides the next action" box from <a href="0001-what-is-an-agent.html">Lesson 01</a> is what happens with <em>two or more</em> tools on the table — now it has to pick which one, based on nothing but the descriptions you wrote in <a href="0002-defining-a-tool.html">Lesson 02</a>.
+</p>
+
+<div class="diagram" aria-label="Choosing between tools">
+  <div class="diagram-row">
+    <div class="diagram-box diagram-box--brain">LLM decides which tool fits the request</div>
+  </div>
+  <div class="diagram-loopback">↙ picks one of several registered tools ↘</div>
+  <div class="diagram-row">
+    <div class="diagram-box">getWeather("Berlin")</div>
+    <div class="diagram-box">getTime("Berlin")</div>
+  </div>
+</div>
+
+<pre><code>const getWeather = tool({
+  description: "Get the current weather for a given city",
+  inputSchema: z.object({ city: z.string() }),
+  execute: async ({ city }) => ({ city, tempC: 18, condition: "cloudy" }),
+});
+
+const getTime = tool({
+  description: "Get the current local time for a given city",
+  inputSchema: z.object({ city: z.string() }),
+  execute: async ({ city }) => ({ city, time: "14:32" }),
+});
+
+const result = await generateText({
+  model: anthropic("&lt;your-model-id&gt;"),
+  tools: { getWeather, getTime },
+  stopWhen: stepCountIs(5),
+  prompt: "What time is it in Berlin right now?",
+});</code></pre>
+
+<p>
+That prompt should pull <code>getTime</code>, never <code>getWeather</code> — because the two descriptions are unambiguous: one is clearly about weather, the other clearly about time. The model has nothing else to go on, so <strong>distinctness of description is the whole game</strong>. Two tools with similar-sounding descriptions will get confused for each other no matter how well their code works.
+</p>
+
+<div class="callout">
+<strong>Rule of thumb:</strong> if you can't tell two of your tools apart from their descriptions alone, assume the model can't either.
+</div>
+
+<h2>Forcing the choice: <code>toolChoice</code></h2>
+
+<p>
+Sometimes you don't want the model deciding at all. <code>toolChoice</code> on <code>generateText</code> takes four forms:
+</p>
+
+<ul>
+  <li><code>'auto'</code> — the default. The model decides whether to call a tool, and which one.</li>
+  <li><code>'required'</code> — the model must call <em>some</em> tool this step, but still picks which.</li>
+  <li><code>'none'</code> — tools are visible but disabled; the model can't call any, even if it wants to.</li>
+  <li><code>{ type: 'tool', toolName: 'getWeather' }</code> — forces that exact tool, no choice involved.</li>
+</ul>
+
+<p>
+Reach for <code>'required'</code> or a forced tool name when you already know, outside the model's reasoning, exactly what has to happen next — that's you overriding the "decide" step, not the model exercising it.
+</p>
+
+<h2>Quick check</h2>
+
+<div class="quiz">
+  <div class="quiz-question">1. Two tools: one described as <code>"Get info about a city"</code>, the other as <code>"Get details for a city"</code>. The model calls the wrong one, or a different one each time you ask the same question. Why?</div>
+  <button class="quiz-option" data-correct="false" data-feedback="Order in the tools object doesn't drive which one the model picks — the descriptions do.">The tools object was defined in the wrong order</button>
+  <button class="quiz-option" data-correct="true" data-feedback="Right. Both descriptions say almost the same thing — there's nothing for the model to tell them apart by.">The two descriptions are too similar to tell apart</button>
+  <div class="quiz-feedback"></div>
+</div>
+
+<div class="quiz">
+  <div class="quiz-question">2. You want this one call to use <code>getWeather</code> specifically, no matter what the prompt says. Which setting?</div>
+  <button class="quiz-option" data-correct="false" data-feedback="Not quite — 'required' only forces calling *some* tool. The model would still be free to pick a different one.">Set toolChoice to 'required' for this call</button>
+  <button class="quiz-option" data-correct="true" data-feedback="Right. { type: 'tool', toolName: 'getWeather' } removes the choice entirely — that exact tool runs.">Force toolChoice to name that one tool</button>
+  <div class="quiz-feedback"></div>
+</div>
+
+<h2>Why this matters for what you're building</h2>
+
+<p>
+This is the moment your agent stops being a single trick and becomes something closer to general-purpose — able to reach for whichever capability actually fits the request. It's also where most real bugs start: not in the code, but in descriptions that quietly overlap.
+</p>
+
+<p class="source">
+Primary source for this lesson: <a href="https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling" target="_blank" rel="noopener">Vercel AI SDK — "Tools and Tool Calling"</a> and the <a href="https://ai-sdk.dev/docs/reference/ai-sdk-core/generate-text" target="_blank" rel="noopener"><code>generateText</code> reference</a> (see the <code>toolChoice</code> parameter). See also <a href="../RESOURCES.md">RESOURCES.md</a>.
+</p>
+
+<footer class="teacher-note">
+<strong>Stuck, or want to push further?</strong> Ask me directly. Good follow-ups: "give me two deliberately ambiguous tool descriptions and let me fix them," or "what happens with ten tools instead of two?"
+</footer>
+
+<div class="lesson-nav">
+  <span><a href="0003-wiring-the-loop.html">← Lesson 03: Wiring a Tool Into an Actual Loop</a></span>
+  <span><a href="0005-guardrails.html">Next: Lesson 05 — Guardrails →</a></span>
+</div>
+
+<script src="../assets/quiz.js" defer></script>
+</body>
+</html>

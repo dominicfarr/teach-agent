@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lesson 05 — Guardrails: Keeping an Agent From Running Away</title>
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+
+<div class="kicker">Lesson 05 · LLM Agents</div>
+<h1>Guardrails: Keeping an Agent From Running Away</h1>
+
+<p>
+You already built one guardrail without calling it that: <code>stopWhen: stepCountIs(5)</code> in <a href="0003-wiring-the-loop.html">Lesson 03</a> puts a hard ceiling on how many turns the loop gets. This lesson adds the other two that matter for anything beyond a toy demo — validating what a tool is about to <em>do</em>, and surviving what happens when it fails.
+</p>
+
+<h2>Guardrail: a schema checks shape, not judgment</h2>
+
+<p>
+<code>z.number()</code> confirms the model sent a number. It says nothing about whether that number is <em>sane</em>. For anything with a real-world consequence — moving money, sending a message, deleting a record — the schema is necessary and nowhere near sufficient.
+</p>
+
+<pre><code>const transferFunds = tool({
+  description: "Transfer funds between two accounts",
+  inputSchema: z.object({
+    amount: z.number().positive().describe("Amount in USD, must be positive"),
+    fromAccountId: z.string(),
+    toAccountId: z.string(),
+  }),
+  execute: async ({ amount, fromAccountId, toAccountId }) => {
+    if (amount > 10_000) {
+      return {
+        error: "Amount exceeds the $10,000 auto-approval limit. Needs human review.",
+      };
+    }
+    // ...perform the transfer
+  },
+});</code></pre>
+
+<p>
+Two layers stacked here: <code>.positive()</code> is the schema catching an impossible value before the model can even submit it. The <code>if (amount &gt; 10_000)</code> check is a business rule no schema could express — and notice it <em>doesn't throw</em>. It hands back a normal result explaining why it refused. That's deliberate.
+</p>
+
+<h2>Guardrail: fail as data, not as a crash</h2>
+
+<p>
+An uncaught error in <code>execute()</code> never reaches the model — it only reaches your terminal, and the loop dies. A <em>caught</em> error, returned as an ordinary object, becomes just another tool result the model sees on its next turn — something it can actually reason about, retry, or give up on gracefully.
+</p>
+
+<pre><code>execute: async ({ city }) => {
+  try {
+    return await fetchWeatherApi(city);
+  } catch (err) {
+    return { error: `Could not fetch weather for ${city}. The service may be down.` };
+  }
+},</code></pre>
+
+<div class="callout">
+<strong>Rule of thumb:</strong> anything your tool's <code>execute</code> can fail at — a flaky API, a missing record, a value outside a safe range — should come back as <code>{ error: "..." }</code>, never as a thrown exception the model will never see.
+</div>
+
+<p>
+OpenAI's guide to building agents makes the same point at production scale: real deployments layer several guardrail types together — rules-based limits like the $10,000 cap above, and human-approval gates before anything genuinely high-risk executes. The two patterns in this lesson, plus your step cap from Lesson 03, are the minimum viable set. More layers get added as the stakes of what the agent can touch go up.
+</p>
+
+<h2>Quick check</h2>
+
+<div class="quiz">
+  <div class="quiz-question">1. Your schema says <code>amount: z.number().positive()</code>. Does that alone stop the agent from transferring $50,000 by mistake?</div>
+  <button class="quiz-option" data-correct="true" data-feedback="Right. Positive just means greater than zero — it has no opinion on what a sane upper limit is.">No, the schema only checks the number's shape</button>
+  <button class="quiz-option" data-correct="false" data-feedback="Not quite — 'positive' only rules out zero and negatives. It puts no ceiling on how large the number can be.">Yes, positive numbers never exceed any set limit</button>
+  <div class="quiz-feedback"></div>
+</div>
+
+<div class="quiz">
+  <div class="quiz-question">2. A weather API call fails partway through <code>execute()</code>. What's the safer pattern?</div>
+  <button class="quiz-option" data-correct="false" data-feedback="This is what silently kills the loop — the model never sees why nothing came back.">Let it throw and crash the process</button>
+  <button class="quiz-option" data-correct="true" data-feedback="Right. Now the failure is just another result on the next turn — something the model can actually respond to.">Catch it and return a structured error</button>
+  <div class="quiz-feedback"></div>
+</div>
+
+<h2>Why this matters for what you're building</h2>
+
+<p>
+This closes out the guardrails item from your <a href="../MISSION.md">mission</a>: max steps, input/business-rule validation, and errors that fail safely instead of taking the whole process down with them. Nothing left on that list is optional once an agent touches anything real.
+</p>
+
+<p class="source">
+Primary source for this lesson: <a href="https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf" target="_blank" rel="noopener">OpenAI — "A Practical Guide to Building Agents"</a> (Guardrails section). See also <a href="../RESOURCES.md">RESOURCES.md</a>.
+</p>
+
+<footer class="teacher-note">
+<strong>Stuck, or want to push further?</strong> Ask me directly. Good follow-ups: "what does a human-approval gate actually look like in code?" or "give me a tool where the business-rule check is subtly wrong, and let me spot it."
+</footer>
+
+<div class="lesson-nav">
+  <span><a href="0004-choosing-between-tools.html">← Lesson 04: Choosing Between Tools</a></span>
+  <span><a href="0006-workflow-or-agent.html">Next: Lesson 06 — Deciding: Workflow or Agent? →</a></span>
+</div>
+
+<script src="../assets/quiz.js" defer></script>
+</body>
+</html>

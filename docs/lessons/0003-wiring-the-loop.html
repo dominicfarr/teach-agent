@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lesson 03 — Wiring a Tool Into an Actual Loop</title>
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+
+<div class="kicker">Lesson 03 · LLM Agents</div>
+<h1>Wiring a Tool Into an Actual Loop</h1>
+
+<p>
+<a href="0001-what-is-an-agent.html">Lesson 01</a> gave you the loop as a diagram. <a href="0002-defining-a-tool.html">Lesson 02</a> gave you one real tool. This lesson connects them into the thing your mission actually needs: a call that keeps looping — decide, act, observe, decide again — until the model is done, not just once.
+</p>
+
+<div class="callout">
+<strong>The trap:</strong> hand a model a tool and call it once, and you'll see it call the tool, get a result back... and then just stop, without using that result to answer the original question. That's not a bug in your tool. It's a missing loop.
+</div>
+
+<h2>What actually keeps the loop alive</h2>
+
+<p>
+In the Vercel AI SDK, <code>generateText</code> runs one step by default: the model replies, optionally with a tool call, and stops. To get the real loop from Lesson 01 — tool result feeds back in, model decides again — you pass <code>stopWhen</code> with a step-count condition. That's the line of code doing the work of the "↩" arrow in the Lesson 01 diagram.
+</p>
+
+<pre><code>import { generateText, tool, stepCountIs } from "ai";
+import { anthropic } from "@ai-sdk/anthropic"; // any AI SDK provider works the same way
+import { z } from "zod";
+
+const getWeather = tool({
+  description: "Get the current weather for a given city",
+  inputSchema: z.object({
+    city: z.string().describe("The city name, e.g. 'Berlin'"),
+  }),
+  execute: async ({ city }) => {
+    return { city, tempC: 18, condition: "cloudy" };
+  },
+});
+
+const result = await generateText({
+  model: anthropic("&lt;your-model-id&gt;"),
+  tools: { getWeather },
+  stopWhen: stepCountIs(5),
+  prompt: "Should I bring an umbrella in Berlin today?",
+});
+
+console.log(result.text);
+console.log(result.steps.flatMap((step) => step.toolCalls));</code></pre>
+
+<p>
+<code>result.steps</code> is your window into the loop: one entry per turn, each holding whatever tool calls and tool results happened that turn. Read it when you want to know not just <em>what</em> the model answered, but <em>how</em> it got there.
+</p>
+
+<div class="callout">
+<strong>This is also your first guardrail.</strong> <code>stepCountIs(5)</code> isn't only "keep looping" — it's a hard ceiling. Without it, nothing stops a model from calling a tool in circles forever. Every agent you build from here on gets a step cap, no exceptions. That's one of the "success looks like" items in your mission, earned almost for free.
+</div>
+
+<h2>Quick check</h2>
+
+<div class="quiz">
+  <div class="quiz-question">1. You call <code>generateText</code> with a tool but no <code>stopWhen</code>. The model calls the tool, gets a correct result back, then just stops without using it to answer the original question. Why?</div>
+  <button class="quiz-option" data-correct="false" data-feedback="Not quite — the result shown was correct. The issue isn't the data, it's that nothing told the loop to keep going after it arrived.">The execute function returned the wrong type</button>
+  <button class="quiz-option" data-correct="true" data-feedback="Right. With no stopWhen, generateText takes one step and stops — the result never gets a turn to be used.">No stopWhen means the loop doesn't continue</button>
+  <div class="quiz-feedback"></div>
+</div>
+
+<div class="quiz">
+  <div class="quiz-question">2. What does <code>stopWhen: stepCountIs(5)</code> actually put a ceiling on?</div>
+  <button class="quiz-option" data-correct="true" data-feedback="Right. It caps model-generation turns. A single turn can still include several tool calls at once.">The number of model generation steps</button>
+  <button class="quiz-option" data-correct="false" data-feedback="Not quite — it's not counting individual tool calls. One step can contain more than one tool call.">The number of tool calls allowed</button>
+  <div class="quiz-feedback"></div>
+</div>
+
+<h2>Why this matters for what you're building</h2>
+
+<p>
+This is, mechanically, a minimal working agent: a model, a tool, and a loop that keeps running until the model is satisfied or the ceiling hits. Everything else you build — more tools, smarter prompts, better guardrails — is refinement on top of exactly this shape.
+</p>
+
+<p class="source">
+Primary source for this lesson: <a href="https://ai-sdk.dev/cookbook/node/call-tools-multiple-steps" target="_blank" rel="noopener">Vercel AI SDK Cookbook — "Call Tools in Multiple Steps"</a>, and the <a href="https://ai-sdk.dev/docs/reference/ai-sdk-core/step-count-is" target="_blank" rel="noopener"><code>stepCountIs</code> reference</a>. See also <a href="../RESOURCES.md">RESOURCES.md</a>.
+</p>
+
+<footer class="teacher-note">
+<strong>Stuck, or want to push further?</strong> Ask me directly. Good follow-ups: "walk me through what's actually inside <code>result.steps</code> for a 3-step run," or "what happens if the model never decides to stop on its own?"
+</footer>
+
+<div class="lesson-nav">
+  <span><a href="0002-defining-a-tool.html">← Lesson 02: Giving the Model Something to Call</a></span>
+  <span><a href="0004-choosing-between-tools.html">Next: Lesson 04 — Choosing Between Tools →</a></span>
+</div>
+
+<script src="../assets/quiz.js" defer></script>
+</body>
+</html>

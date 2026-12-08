@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lesson 02 — Giving the Model Something to Call</title>
+<link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+
+<div class="kicker">Lesson 02 · LLM Agents</div>
+<h1>Giving the Model Something to Call</h1>
+
+<p>
+In <a href="0001-what-is-an-agent.html">Lesson 01</a> the loop had three moving parts: the model decides an action, a tool runs it, the result feeds back. That middle box — <em>tool runs it</em> — is where most of the design work actually lives. This lesson is about building one of those correctly.
+</p>
+
+<div class="callout">
+<strong>The one thing to internalize:</strong> the model never runs your code. It only ever outputs structured text saying "call the tool named X with these arguments." Your TypeScript runtime is what actually executes it and hands the result back. The model is working entirely blind to your implementation — it only ever sees the tool's <em>name</em>, <em>description</em>, and <em>input schema</em>.
+</div>
+
+<h2>The boundary</h2>
+
+<p>
+That means a tool definition has a hard line down the middle. Get this boundary wrong and the model will skip your tool, call it with garbage arguments, or call it when it shouldn't — no amount of clever code on the other side of the line fixes that.
+</p>
+
+<div class="diagram" aria-label="The tool boundary">
+  <div class="diagram-row">
+    <div class="diagram-box diagram-box--brain">
+      name: <code>"getWeather"</code><br />
+      description: <code>"Get current weather for a city"</code><br />
+      inputSchema: <code>{ city: string }</code>
+    </div>
+  </div>
+  <div class="diagram-loopback">↓ everything above this line is all the model ever sees ↓</div>
+  <div class="diagram-row">
+    <div class="diagram-box">execute(): calls a real weather API, returns the result</div>
+  </div>
+</div>
+
+<h2>In TypeScript</h2>
+
+<p>Using the Vercel AI SDK's <code>tool()</code> helper and Zod for the schema:</p>
+
+<pre><code>import { tool } from "ai";
+import { z } from "zod";
+
+const getWeather = tool({
+  description: "Get the current weather for a given city",
+  inputSchema: z.object({
+    city: z.string().describe("The city name, e.g. 'Berlin'"),
+  }),
+  execute: async ({ city }) => {
+    // A real tool would call a weather API here.
+    return { city, tempC: 18, condition: "cloudy" };
+  },
+});</code></pre>
+
+<p>
+Notice where the explanatory effort goes: <code>description</code> and <code>.describe()</code> on the schema field are prose aimed at the model, written in plain English, same as you'd write for a confused junior dev who can only read the docstring and never the implementation. The <code>execute</code> body is just ordinary code — the model has zero visibility into it and zero opinion about how clean it is.
+</p>
+
+<h2>Quick check</h2>
+
+<div class="quiz">
+  <div class="quiz-question">1. A tool is defined with description: <code>"Does stuff with data."</code> and a decent, well-typed schema. The model keeps ignoring it or calling it at the wrong moments. Most likely cause?</div>
+  <button class="quiz-option" data-correct="true" data-feedback="Right. The description is the model's only clue for when to reach for this tool — a vague one means a vague (or absent) decision.">The description doesn't explain when to call it</button>
+  <button class="quiz-option" data-correct="false" data-feedback="Not quite — the model never sees the execute body at all, so its complexity can't be why the model is misusing the tool.">The execute function's code is too simple here</button>
+  <div class="quiz-feedback"></div>
+</div>
+
+<div class="quiz">
+  <div class="quiz-question">2. You need the model to always pass city names as <code>"City, CountryCode"</code> (e.g. <code>"Berlin, DE"</code>), never just the bare city name. Where should you enforce that expectation?</div>
+  <button class="quiz-option" data-correct="true" data-feedback="Right. The schema field's description is the only place the model reads before it generates the argument — this is where you shape its output.">Describe the expected format inside the schema field</button>
+  <button class="quiz-option" data-correct="false" data-feedback="Not quite. Validating inside execute catches a bad value after the model has already generated it — too late to shape what it writes.">Validate the format inside the execute function body</button>
+  <div class="quiz-feedback"></div>
+</div>
+
+<h2>Why this matters for what you're building</h2>
+
+<p>
+Every tool you write for your agent will have this same two-sided shape. When something goes wrong later — the model won't call a tool it should, or calls it with nonsense arguments — your first move is always to re-read the <code>description</code> and schema as if you were the model: that's genuinely all the information it had to work with.
+</p>
+
+<p class="source">
+Primary source for this lesson: <a href="https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling" target="_blank" rel="noopener">Vercel AI SDK — "Tools and Tool Calling"</a>. See also <a href="../RESOURCES.md">RESOURCES.md</a>.
+</p>
+
+<footer class="teacher-note">
+<strong>Stuck, or want to push further?</strong> Ask me directly. Good follow-ups: "show me a tool definition with a subtly bad description and let me spot the bug," or "how does this change once there are five tools instead of one?"
+</footer>
+
+<div class="lesson-nav">
+  <span><a href="0001-what-is-an-agent.html">← Lesson 01: What Is an Agent?</a></span>
+  <span><a href="0003-wiring-the-loop.html">Next: Lesson 03 — Wiring a Tool Into an Actual Loop →</a></span>
+</div>
+
+<script src="../assets/quiz.js" defer></script>
+</body>
+</html>
